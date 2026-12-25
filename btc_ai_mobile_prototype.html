@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>BTC AI Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--muted:#93a4bd;--line:#24334b;--green:#25d695;--red:#ff647c;--amber:#ffc45c;--blue:#73a7ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0b1425,#070b13 60%);color:#eef4ff;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 15px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:22px 2px 14px}.brand{font-weight:800;letter-spacing:.04em}.sub{color:var(--muted);font-size:12px;margin-top:4px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:6px}.dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+.card{background:rgba(17,26,43,.94);border:1px solid var(--line);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 8px 28px #0003}.priceLabel{color:var(--muted);font-size:12px}.price{font-size:36px;font-weight:800;letter-spacing:-1px;margin:5px 0}.change{font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#0b1322;border:1px solid #1d2b40;border-radius:13px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}.metric strong{font-size:17px}.section{font-weight:750;margin:2px 0 12px}.signal{font-size:27px;font-weight:900;letter-spacing:.04em}.signal.wait{color:var(--amber)}.signal.long{color:var(--green)}.signal.short{color:var(--red)}.reason{color:#c4d0e2;line-height:1.5;margin-top:8px;font-size:13px}.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #1d2b40}.row:last-child{border:0}.row span:first-child{color:var(--muted)}.tag{font-size:11px;border-radius:99px;padding:5px 8px;background:#1b2940;color:#c9d8ef}.muted{color:var(--muted)}button{background:#1d3557;color:#eef4ff;border:1px solid #35527b;border-radius:12px;padding:12px 14px;font-weight:700;font-size:14px}button:active{opacity:.75}.actions{display:flex;gap:8px;flex-wrap:wrap}.notice{font-size:12px;line-height:1.5;color:var(--muted)}.history{font-size:12px;color:#c5d2e5;line-height:1.6;max-height:160px;overflow:auto}.foot{color:#71839d;font-size:11px;line-height:1.5;padding:10px 2px 24px}a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><div class="brand">₿ BTC AI MONITOR</div><div class="sub">15-minute entries · 1-hour trend filter · paper signals</div></div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="connection">CONNECTING</span></div>
+  </div>
+  <section class="card">
+    <div class="priceLabel">BTC / USDT · BINANCE SPOT REFERENCE</div>
+    <div class="price" id="price">Loading…</div>
+    <div class="change muted" id="updated">Waiting for live price feed</div>
+  </section>
+  <section class="card">
+    <div class="section">AI command</div>
+    <div class="signal wait" id="command">WAIT</div>
+    <div class="reason" id="reason">Loading candle history and waiting for confirmed 15M and 1HR candles. No trade signal until the data is ready.</div>
+    <div class="grid" style="margin-top:14px">
+      <div class="metric"><small>1HR TREND</small><strong id="trend1h">Loading</strong></div>
+      <div class="metric"><small>15M SETUP</small><strong id="setup15m">Loading</strong></div>
+      <div class="metric"><small>15M RSI</small><strong id="rsi">—</strong></div>
+      <div class="metric"><small>15M VOLUME</small><strong id="volume">—</strong></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="section">Market structure</div>
+    <div class="row"><span>15M support (recent)</span><strong id="support">—</strong></div>
+    <div class="row"><span>15M resistance (recent)</span><strong id="resistance">—</strong></div>
+    <div class="row"><span>15M EMA 20 / 50</span><strong id="ema15">—</strong></div>
+    <div class="row"><span>1HR EMA 20 / 50</span><strong id="ema1h">—</strong></div>
+    <div class="row"><span>Last confirmed candle</span><strong id="candleTime">—</strong></div>
+  </section>
+  <section class="card">
+    <div class="section">Paper-trading journal</div>
+    <div class="actions"><button id="save">Save current signal</button><button id="clear">Clear journal</button></div>
+    <div class="history" id="history" style="margin-top:12px">No saved signals yet.</div>
+  </section>
+  <section class="card">
+    <div class="section">Controls & status</div>
+    <div class="actions"><button id="notify">Enable notifications</button><button id="reconnect">Reconnect feed</button></div>
+    <p class="notice" id="notifyStatus">Notifications require this page to be hosted securely and added to your Home Screen. This local prototype may not support push notifications.</p>
+    <p class="notice">Signals are evaluated after a 15-minute candle closes. The 1-hour chart is a direction filter. WAIT is intentional when conditions disagree or data is incomplete.</p>
+  </section>
+  <div class="foot">Educational paper-trading prototype only. Not financial advice. No orders are placed. This page must remain open in the foreground to keep its live connection active; it is not yet a 24/7 cloud service. Binance BTCUSDT is not identical to TradingView BTCUSD or a Kalshi contract.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let price=null, candles15=[], candles1h=[], ws=null, lastSignalKey="", lastAnalysis=null;
+const fmt=n=>Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const setText=(id,v)=>$(id).textContent=v;
+function status(on,msg){$("dot").className=on?"dot on":"dot";setText("connection",msg)}
+function ema(values,period){if(values.length<period)return null;let k=2/(period+1),e=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<values.length;i++)e=values[i]*k+e*(1-k);return e}
+function rsi(values,p=14){if(values.length<=p)return null;let gains=0,losses=0;for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;let rs=(gains/p)/(losses/p);return 100-100/(1+rs)}
+function macdHist(v){let a=emaSeries(v,12),b=emaSeries(v,26);if(!a||!b)return null;let line=a.map((x,i)=>x-b[i]).filter(Number.isFinite);let sig=ema(line,9);return line.at(-1)-sig}
+function emaSeries(v,p){if(v.length<p)return null;let out=Array(v.length).fill(null),k=2/(p+1),e=v.slice(0,p).reduce((a,b)=>a+b,0)/p;out[p-1]=e;for(let i=p;i<v.length;i++){e=v[i]*k+e*(1-k);out[i]=e}return out}
+function parseK(k){return {t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],closed:Date.now()>k[6]}}
+function analyze(){
+ if(candles15.length<55||candles1h.length<55)return;
+ const a=candles15.filter(x=>x.closed),b=candles1h.filter(x=>x.closed);if(a.length<55||b.length<55)return;
+ const c15=a.map(x=>x.c),c1=b.map(x=>x.c),e20=ema(c15,20),e50=ema(c15,50),h20=ema(c1,20),h50=ema(c1,50),r=rsi(c15),mh=macdHist(c15);
+ const hBull=h20>h50&&c1.at(-1)>h20,hBear=h20<h50&&c1.at(-1)<h20;
+ const volAvg=a.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20,volRatio=a.at(-1).v/volAvg;
+ const pBull=e20>e50&&c15.at(-1)>e20&&r>=50&&r<=68&&mh>0&&volRatio>=1.2;
+ const pBear=e20<e50&&c15.at(-1)<e20&&r>=32&&r<=50&&mh<0&&volRatio>=1.2;
+ let cmd="WAIT",why="No high-confirmation setup. Preserve capital and wait for the next confirmed candle.";
+ if(hBull&&pBull){cmd="LONG";why="1HR trend is bullish and the confirmed 15M candle agrees: EMA structure, RSI, MACD momentum and relative volume meet the prototype filter."}
+ else if(hBear&&pBear){cmd="SHORT";why="1HR trend is bearish and the confirmed 15M candle agrees: EMA structure, RSI, MACD momentum and relative volume meet the prototype filter."}
+ const key=cmd+"-"+a.at(-1).t;
+ lastAnalysis={cmd,why,r,volRatio,e20,e50,h20,h50,support:Math.min(...a.slice(-20).map(x=>x.l)),resistance:Math.max(...a.slice(-20).map(x=>x.h)),time:a.at(-1).t,key};
+ $("command").textContent=cmd;$("command").className="signal "+cmd.toLowerCase();setText("reason",why);
+ setText("trend1h",hBull?"BULLISH":hBear?"BEARISH":"MIXED");setText("setup15m",pBull?"BULLISH":pBear?"BEARISH":"NOT CONFIRMED");
+ setText("rsi",r.toFixed(1));setText("volume",volRatio.toFixed(2)+"× avg");
+ setText("support",fmt(lastAnalysis.support));setText("resistance",fmt(lastAnalysis.resistance));
+ setText("ema15",fmt(e20)+" / "+fmt(e50));setText("ema1h",fmt(h20)+" / "+fmt(h50));
+ setText("candleTime",new Date(lastAnalysis.time).toLocaleString());
+ if(cmd!=="WAIT"&&key!==lastSignalKey){lastSignalKey=key;notifySignal(cmd,why)}
+}
+function notifySignal(cmd,why){if("Notification"in window&&Notification.permission==="granted"){try{new Notification("BTC AI signal: "+cmd,{body:why})}catch(e){}}}
+async function loadHistory(){
+ const [r15,r1]=await Promise.all([
+ fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=120"),
+ fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=120")]);
+ if(!r15.ok||!r1.ok)throw Error("Could not load public candle history");
+ candles15=(await r15.json()).map(parseK);candles1h=(await r1.json()).map(parseK);
+ analyze();
+}
+function connect(){
+ if(ws){try{ws.close()}catch(e){}}
+ status(false,"CONNECTING");
+ ws=new WebSocket("wss://data-stream.binance.vision/stream?streams=btcusdt@ticker/btcusdt@kline_15m/btcusdt@kline_1h");
+ ws.onopen=()=>status(true,"LIVE FEED");
+ ws.onclose=()=>{status(false,"RECONNECTING");setTimeout(connect,4000)};
+ ws.onerror=()=>status(false,"FEED ERROR");
+ ws.onmessage=ev=>{
+  const msg=JSON.parse(ev.data),d=msg.data;
+  if(d.e==="24hrTicker"||d.e==="24hrMiniTicker"||d.c&&d.s==="BTCUSDT"&&!d.k){
+    const p=+(d.c||d.p);if(p){price=p;setText("price","$"+fmt(price));setText("updated","Live feed · "+new Date().toLocaleTimeString())}
+  }
+  if(d.e==="kline"&&d.k){
+    const k=d.k,arr=k.i==="15m"?candles15:candles1h,obj={t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v,closed:k.x};
+    const idx=arr.findIndex(x=>x.t===obj.t);if(idx>=0)arr[idx]=obj;else arr.push(obj);while(arr.length>150)arr.shift();
+    if(k.i==="15m"&&k.x)analyze();if(k.i==="1h"&&k.x)analyze();
+  }
+ };
+}
+$("save").onclick=()=>{
+ if(!lastAnalysis){alert("Analysis is still loading.");return}
+ const old=JSON.parse(localStorage.getItem("btcJournal")||"[]");
+ old.unshift({time:new Date().toLocaleString(),cmd:lastAnalysis.cmd,price:price?fmt(price):"—",why:lastAnalysis.why});
+ localStorage.setItem("btcJournal",JSON.stringify(old.slice(0,30)));renderJournal();
+};
+$("clear").onclick=()=>{localStorage.removeItem("btcJournal");renderJournal()};
+function renderJournal(){const h=JSON.parse(localStorage.getItem("btcJournal")||"[]");$("history").innerHTML=h.length?h.map(x=>`<div style="padding:7px 0;border-bottom:1px solid #24334b"><b>${x.cmd}</b> · $${x.price}<br><span class="muted">${x.time}</span></div>`).join(""):"No saved signals yet."}
+$("notify").onclick=async()=>{if(!("Notification"in window)){setText("notifyStatus","Notifications are not supported in this browser context.");return}let p=await Notification.requestPermission();setText("notifyStatus","Notification permission: "+p+". For reliable background push, the app must be hosted with a push service worker.")};
+$("reconnect").onclick=()=>{connect();loadHistory().catch(e=>setText("reason",e.message))};
+renderJournal();
+loadHistory().then(connect).catch(e=>{setText("reason",e.message+" Try Reconnect. A network connection is required.");connect()});
+</script>
+</body></html>
